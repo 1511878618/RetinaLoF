@@ -269,14 +269,14 @@ def get_parser():
 
     # 主脚本可覆盖训练层常用参数（可选）
     parser.add_argument("--epochs", default=None, type=int)
-    parser.add_argument("--optimizer", default=None)
-    parser.add_argument("--default-lr", dest="default_lr", default=None, type=float)
-    parser.add_argument("--lr-backbone", dest="lr_backbone", default=None, type=float)
-    parser.add_argument("--lr-head", dest="lr_head", default=None, type=float)
-    parser.add_argument("--weight-decay", dest="weight_decay", default=None, type=float)
-    parser.add_argument("--scheduler", default=None)
-    parser.add_argument("--warmup-epochs", dest="warmup_epochs", default=None, type=int)
-    parser.add_argument("--lr-min", dest="lr_min", default=None, type=float)
+    parser.add_argument("--optimizer", default='adamw')
+    parser.add_argument("--default-lr", dest="default_lr", default=1e-3, type=float)
+    parser.add_argument("--lr-backbone", dest="lr_backbone", default=1e-4, type=float)
+    parser.add_argument("--lr-head", dest="lr_head", default=1e-3, type=float)
+    parser.add_argument("--weight-decay", dest="weight_decay", default=1e-3, type=float)
+    parser.add_argument("--scheduler", default='cosine')
+    parser.add_argument("--warmup-epochs", dest="warmup_epochs", default=0, type=int)
+    parser.add_argument("--lr-min", dest="lr_min", default='1e-6', type=float)
 
     # 早停
     parser.add_argument("--early-stop", action="store_true")

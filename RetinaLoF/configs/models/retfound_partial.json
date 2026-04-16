@@ -1,0 +1,160 @@
+{
+  "model_name": "RETFound",
+  "python_class": "RETFoundModel",
+  "source": "timm",
+
+  "required_task_fields": [
+    "problem_type",
+    "num_outputs"
+  ],
+
+  "defaults": {
+    "model": {
+      "pretrained": false,
+      "checkpoint_path": "retina/RETFound_mae_natureCFP.pth",
+      "input_size": 224,
+      "head_type": "linear",
+      "hidden_dim": 512,
+      "dropout": 0.1,
+      "drop_path_rate": 0.05,
+      "global_pool": "avg",
+      "finetune_mode": "partial",
+      "unfreeze_last_n": 2
+    },
+    "train": {
+      "optimizer": "adamw",
+      "default_lr": 0.001,
+      "group_lrs": {
+        "backbone": 0.00001,
+        "head": 0.0001
+      },
+      "weight_decay": 0.0001,
+      "scheduler": "cosine",
+      "warmup_epochs": 2,
+      "lr_min": 0.000001
+    }
+  },
+
+  "search_space": {
+    "model": {
+      "pretrained": {
+        "type": "categorical",
+        "choices": [false, true]
+      },
+      "head_type": {
+        "type": "categorical",
+        "choices": ["linear", "mlp"]
+      },
+      "hidden_dim": {
+        "type": "categorical",
+        "choices": [256, 512, 1024]
+      },
+      "dropout": {
+        "type": "float",
+        "low": 0.0,
+        "high": 0.5
+      },
+      "drop_path_rate": {
+        "type": "float",
+        "low": 0.0,
+        "high": 0.2
+      },
+      "finetune_mode": {
+        "type": "categorical",
+        "choices": ["scratch", "full", "linear_probe", "partial"]
+      },
+      "unfreeze_last_n": {
+        "type": "int",
+        "low": 1,
+        "high": 24
+      }
+    },
+    "train": {
+      "optimizer": {
+        "type": "categorical",
+        "choices": ["adamw", "adam"]
+      },
+      "default_lr": {
+        "type": "float",
+        "low": 0.0001,
+        "high": 0.01,
+        "log": true
+      },
+      "group_lrs.backbone": {
+        "type": "float",
+        "low": 0.000001,
+        "high": 0.0001,
+        "log": true
+      },
+      "group_lrs.head": {
+        "type": "float",
+        "low": 0.00001,
+        "high": 0.001,
+        "log": true
+      },
+      "weight_decay": {
+        "type": "float",
+        "low": 0.000001,
+        "high": 0.01,
+        "log": true
+      },
+      "scheduler": {
+        "type": "categorical",
+        "choices": ["cosine", "none"]
+      },
+      "warmup_epochs": {
+        "type": "int",
+        "low": 0,
+        "high": 10
+      },
+      "lr_min": {
+        "type": "float",
+        "low": 0.00000001,
+        "high": 0.000001,
+        "log": true
+      }
+    }
+  },
+
+  "notes": {
+    "model": [
+      "problem_type and num_outputs are task-level fields and must be provided externally.",
+      "checkpoint_path defaults to the official RETFound CFP checkpoint.",
+      "head_type='linear' is the simplest baseline.",
+      "head_type='mlp' uses hidden_dim and dropout.",
+      "partial finetune uses ViT blocks and usually keeps head plus last n blocks trainable."
+    ],
+    "train": [
+      "named_param_groups are expected to be returned by the model class, typically backbone and head.",
+      "group_lrs are applied inside ImageTaskLitModule when building optimizer param groups.",
+      "with cosine scheduler, each group starts from its own lr and decays with the same cosine schedule."
+    ]
+  },
+
+  "constraints": [
+    {
+      "if": {
+        "model.finetune_mode": "linear_probe"
+      },
+      "then_note": "group_lrs.backbone may be ignored because backbone is frozen"
+    },
+    {
+      "if": {
+        "model.finetune_mode": "scratch"
+      },
+      "then_note": "checkpoint_path should usually be null and pretrained should usually be false"
+    },
+    {
+      "if": {
+        "model.finetune_mode": "partial"
+      },
+      "then_required": ["model.unfreeze_last_n"]
+    },
+    {
+      "if": {
+        "model.head_type": "linear"
+      },
+      "then_note": "hidden_dim is ignored"
+    }
+  ]
+}

@@ -59,8 +59,9 @@ class RETFoundModel:
     # -------------------------
     def create(self) -> nn.Module:
         model = self._build_backbone()
-        self._replace_head(model)
         self._load_checkpoint_if_needed(model)
+
+        self._replace_head(model)
         self._apply_finetune(model)
 
         self.model = model

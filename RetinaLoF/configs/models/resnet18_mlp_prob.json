@@ -1,0 +1,156 @@
+{
+  "model_name": "resnet18",
+  "python_class": "ResNet18Model",
+  "source": "torchvision",
+
+  "required_task_fields": [
+    "problem_type",
+    "num_outputs"
+  ],
+
+  "defaults": {
+    "model": {
+      "pretrained": true,
+      "checkpoint_path": null,
+      "head_type": "mlp",
+      "hidden_dim": 512,
+      "dropout": 0.0,
+      "finetune_mode": "linear_probe",
+      "unfreeze_last_n": 0
+    },
+    "train": {
+      "optimizer": "adamw",
+      "default_lr": 0.001,
+      "group_lrs": {
+        "backbone": 0.00001,
+        "head": 0.0001
+      },
+      "weight_decay": 0.0001,
+      "scheduler": "cosine",
+      "warmup_epochs": 2,
+      "lr_min": 0.000001
+    }
+  },
+
+  "search_space": {
+    "model": {
+      "pretrained": {
+        "type": "categorical",
+        "choices": [true, false]
+      },
+      "head_type": {
+        "type": "categorical",
+        "choices": ["linear", "mlp"]
+      },
+      "hidden_dim": {
+        "type": "categorical",
+        "choices": [128, 256, 512]
+      },
+      "dropout": {
+        "type": "float",
+        "low": 0.0,
+        "high": 0.5
+      },
+      "finetune_mode": {
+        "type": "categorical",
+        "choices": ["scratch", "full", "linear_probe", "partial"]
+      },
+      "unfreeze_last_n": {
+        "type": "int",
+        "low": 1,
+        "high": 4
+      }
+    },
+    "train": {
+      "optimizer": {
+        "type": "categorical",
+        "choices": ["adamw", "adam", "sgd"]
+      },
+      "default_lr": {
+        "type": "float",
+        "low": 0.0001,
+        "high": 0.01,
+        "log": true
+      },
+      "group_lrs.backbone": {
+        "type": "float",
+        "low": 0.000001,
+        "high": 0.0001,
+        "log": true
+      },
+      "group_lrs.head": {
+        "type": "float",
+        "low": 0.00001,
+        "high": 0.001,
+        "log": true
+      },
+      "weight_decay": {
+        "type": "float",
+        "low": 0.000001,
+        "high": 0.01,
+        "log": true
+      },
+      "scheduler": {
+        "type": "categorical",
+        "choices": ["cosine", "none"]
+      },
+      "warmup_epochs": {
+        "type": "int",
+        "low": 0,
+        "high": 10
+      },
+      "lr_min": {
+        "type": "float",
+        "low": 0.00000001,
+        "high": 0.000001,
+        "log": true
+      }
+    }
+  },
+
+  "notes": {
+    "model": [
+      "problem_type and num_outputs are task-level fields and must be provided externally.",
+      "head_type='linear' is the simplest baseline.",
+      "head_type='mlp' uses hidden_dim and dropout."
+    ],
+    "finetune": [
+      "scratch: usually used with pretrained=false",
+      "full: train all layers",
+      "linear_probe: freeze backbone, train head only",
+      "partial: freeze backbone except last n stages and head"
+    ],
+    "train": [
+      "named_param_groups are expected to be returned by the model class, e.g. backbone and head.",
+      "group_lrs are applied inside ImageTaskLitModule when building optimizer param groups.",
+      "with cosine scheduler, each group starts from its own lr and decays with the same cosine schedule."
+    ]
+  },
+
+  "constraints": [
+    {
+      "if": {
+        "model.finetune_mode": "linear_probe"
+      },
+      "then_note": "group_lrs.backbone may be ignored because backbone is frozen"
+    },
+    {
+      "if": {
+        "model.finetune_mode": "scratch"
+      },
+      "then_note": "pretrained is usually false in scratch mode"
+    },
+    {
+      "if": {
+        "model.finetune_mode": "partial"
+      },
+      "then_required": ["model.unfreeze_last_n"]
+    },
+    {
+      "if": {
+        "model.head_type": "linear"
+      },
+      "then_note": "hidden_dim is ignored"
+    }
+  ]
+}

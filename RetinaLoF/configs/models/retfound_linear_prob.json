@@ -1,7 +1,7 @@
 {
-  "model_name": "resnet18",
-  "python_class": "ResNet18Model",
-  "source": "torchvision",
+  "model_name": "RETFound",
+  "python_class": "RETFoundModel",
+  "source": "timm",
 
   "required_task_fields": [
     "problem_type",
@@ -10,13 +10,16 @@
 
   "defaults": {
     "model": {
-      "pretrained": true,
-      "checkpoint_path": null,
+      "pretrained": false,
+      "checkpoint_path": "retina/RETFound_mae_natureCFP.pth",
+      "input_size": 224,
       "head_type": "linear",
       "hidden_dim": 512,
-      "dropout": 0.0,
-      "finetune_mode": "partial",
-      "unfreeze_last_n": 2
+      "dropout": 0.1,
+      "drop_path_rate": 0.05,
+      "global_pool": "avg",
+      "finetune_mode": "linear_probe",
+      "unfreeze_last_n": 0
     },
     "train": {
       "optimizer": "adamw",
@@ -36,7 +39,7 @@
     "model": {
       "pretrained": {
         "type": "categorical",
-        "choices": [true, false]
+        "choices": [false, true]
       },
       "head_type": {
         "type": "categorical",
@@ -44,12 +47,17 @@
       },
       "hidden_dim": {
         "type": "categorical",
-        "choices": [128, 256, 512]
+        "choices": [256, 512, 1024]
       },
       "dropout": {
         "type": "float",
         "low": 0.0,
         "high": 0.5
+      },
+      "drop_path_rate": {
+        "type": "float",
+        "low": 0.0,
+        "high": 0.2
       },
       "finetune_mode": {
         "type": "categorical",
@@ -58,13 +66,13 @@
       "unfreeze_last_n": {
         "type": "int",
         "low": 1,
-        "high": 4
+        "high": 24
       }
     },
     "train": {
       "optimizer": {
         "type": "categorical",
-        "choices": ["adamw", "adam", "sgd"]
+        "choices": ["adamw", "adam"]
       },
       "default_lr": {
         "type": "float",
@@ -111,17 +119,13 @@
   "notes": {
     "model": [
       "problem_type and num_outputs are task-level fields and must be provided externally.",
+      "checkpoint_path defaults to the official RETFound CFP checkpoint.",
       "head_type='linear' is the simplest baseline.",
-      "head_type='mlp' uses hidden_dim and dropout."
-    ],
-    "finetune": [
-      "scratch: usually used with pretrained=false",
-      "full: train all layers",
-      "linear_probe: freeze backbone, train head only",
-      "partial: freeze backbone except last n stages and head"
+      "head_type='mlp' uses hidden_dim and dropout.",
+      "partial finetune uses ViT blocks and usually keeps head plus last n blocks trainable."
     ],
     "train": [
-      "named_param_groups are expected to be returned by the model class, e.g. backbone and head.",
+      "named_param_groups are expected to be returned by the model class, typically backbone and head.",
       "group_lrs are applied inside ImageTaskLitModule when building optimizer param groups.",
       "with cosine scheduler, each group starts from its own lr and decays with the same cosine schedule."
     ]
@@ -138,7 +142,7 @@
       "if": {
         "model.finetune_mode": "scratch"
       },
-      "then_note": "pretrained is usually false in scratch mode"
+      "then_note": "checkpoint_path should usually be null and pretrained should usually be false"
     },
     {
       "if": {

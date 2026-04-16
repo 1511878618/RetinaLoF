@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-推荐运行示例
+这个代码基于默认参数进行训练，只支持调整
+
 ResNet18 binary
 python train_main.py \
   --model-name resnet18 \
@@ -89,9 +90,21 @@ MODEL_REGISTRY = {
         "class": ResNet18Model,
         "config": "RetinaLoF/configs/models/resnet18.json",
     },
-    "retfound": {
+    "retfound_full": {
         "class": RETFoundModel,
-        "config": "RetinaLoF/configs/models/retfound.json",
+        "config": "RetinaLoF/configs/models/retfound_full.json",
+    },
+    "retfound_linear_prob": {
+        "class": RETFoundModel,
+        "config": "RetinaLoF/configs/models/retfound_linear_prob.json",
+    },
+    "retfound_mlp_prob": {
+        "class": RETFoundModel,
+        "config": "RetinaLoF/configs/models/retfound_mlp_prob.json",
+    },
+    "retfound_partial": {
+        "class": RETFoundModel,
+        "config": "RetinaLoF/configs/models/retfound_partial.json",
     },
 }
 
